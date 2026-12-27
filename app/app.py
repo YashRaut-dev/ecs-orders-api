@@ -2,7 +2,7 @@ import os
 import socket
 import uuid
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_file
 
 app = Flask(__name__)
 VERSION = os.getenv("APP_VERSION", "local")
@@ -10,7 +10,12 @@ orders = {}  # in memory: each container has its own copy
 
 
 @app.get("/")
-def home():
+def page():
+    return send_file("index.html")
+
+
+@app.get("/info")
+def info():
     return jsonify(service="orders-api", version=VERSION, host=socket.gethostname())
 
 

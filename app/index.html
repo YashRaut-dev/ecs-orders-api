@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivicFix</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #eff6ff; color: #1f2937; margin: 0; padding: 32px 16px; }
+  main { max-width: 480px; margin: auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px #0001; }
+  h1 { margin: 0 0 16px; color: #1d4ed8; }
+  form { display: flex; flex-direction: column; gap: 8px; }
+  input, select { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: #1d4ed8; color: #fff; font-size: 16px; cursor: pointer; }
+  li { padding: 6px 0; }
+  footer { margin-top: 24px; border-top: 1px solid #e5e7eb; padding-top: 12px; font-size: 13px; color: #6b7280; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CivicFix</h1>
+  <p>Report potholes, garbage, broken streetlights and water leaks in your area.</p>
+  <form id="form">
+    <select id="item" required aria-label="Type of problem">
+      <option value="">Choose a problem</option>
+      <option>Pothole</option>
+      <option>Garbage not collected</option>
+      <option>Broken streetlight</option>
+      <option>Water leak</option>
+      <option>Blocked drain</option>
+    </select>
+    <input id="place" placeholder="Location, e.g. near bus stand" maxlength="80" required aria-label="Location">
+    <button>Report problem</button>
+  </form>
+  <p id="message" role="status"></p>
+  <h2>Reported problems</h2>
+  <ul id="list"></ul>
+  <footer>
+    Demo only: reports are not sent to any authority.<br>
+    Info from container: <span id="host">...</span><br>
+    Version: <span id="version">...</span>
+  </footer>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+
+  async function refresh() {
+    try {
+      const info = await (await fetch("/info")).json();
+      el("host").textContent = info.host;
+      el("version").textContent = info.version;
+      const orders = await (await fetch("/orders")).json();
+      el("list").replaceChildren(...orders.map(o => {
+        const li = document.createElement("li");
+        li.textContent = o.item;
+        return li;
+      }));
+    } catch {
+      el("message").textContent = "Cannot reach the server.";
+    }
+  }
+
+  el("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const problem = el("item").value.trim();
+    const place = el("place").value.trim();
+    if (!problem || !place) return;
+    const item = problem + " - " + place;
+    const reply = await fetch("/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item })
+    });
+    el("message").textContent = reply.ok ? "Reported: " + item : "Could not report. Try again.";
+    el("item").value = "";
+    el("place").value = "";
+    refresh();
+  });
+
+  refresh();
+</script>
+</body>
+</html>
