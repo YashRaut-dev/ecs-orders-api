@@ -21,7 +21,7 @@ def info():
 
 @app.get("/health")
 def health():
-    return jsonify(status="ok", 500
+    return jsonify(status="ok")
 
 
 @app.get("/orders")
